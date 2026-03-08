@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+<meta charset="UTF-8">
+<title>NJ GIFT CARD - Ramadan Lucky Spin</title>
+
+<style>
+
+body{
+margin:0;
+font-family:Arial;
+text-align:center;
+color:white;
+background:url("ramadan_bg.jpg") no-repeat center center fixed;
+background-size:cover;
+min-height:100vh;
+overflow-x:hidden;
+}
+
+h1{
+margin-top:20px;
+color:gold;
+}
+
+#wheelBox{
+position:relative;
+width:420px;
+margin:auto;
+}
+
+canvas{
+border-radius:50%;
+border:12px solid gold;
+box-shadow:0 0 35px rgba(255,215,0,0.8);
+background:#111;
+}
+
+.pointer{
+position:absolute;
+top:-12px;
+left:50%;
+transform:translateX(-50%);
+width:0;
+height:0;
+border-left:20px solid transparent;
+border-right:20px solid transparent;
+border-top:35px solid red;
+}
+
+button{
+margin-top:25px;
+padding:14px 45px;
+font-size:20px;
+border:none;
+border-radius:10px;
+background:gold;
+cursor:pointer;
+font-weight:bold;
+}
+
+#popup{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,0.7);
+display:none;
+align-items:center;
+justify-content:center;
+}
+
+#popupBox{
+background:#111;
+padding:40px;
+border-radius:15px;
+border:3px solid gold;
+font-size:28px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h1>NJ GIFT CARD 🌙 Ramadan Lucky Spin</h1>
+
+<div id="wheelBox">
+
+<div class="pointer"></div>
+
+<canvas id="wheel" width="400" height="400"></canvas>
+
+</div>
+
+<button id="spinBtn">SPIN</button>
+
+<audio id="spinSound" src="spin.mp3"></audio> <audio id="tickSound" src="tick.mp3"></audio> <audio id="winSound" src="win.mp3"></audio>
+
+<div id="popup">
+<div id="popupBox"></div>
+</div>
+
+<script>
+
+const prizes = ["₦500","₦1000","₦1500","₦2000","₦2500","₦3000"]
+
+const weights = [40,35,15,6,3,1]
+
+const colors = [
+"#ff595e",
+"#ff924c",
+"#ffca3a",
+"#8ac926",
+"#1982c4",
+"#6a4c93"
+]
+
+const canvas = document.getElementById("wheel")
+const ctx = canvas.getContext("2d")
+
+const center = 200
+const radius = 200
+const segments = prizes.length
+const arc = (2*Math.PI)/segments
+
+let angle = 0
+let spinning = false
+
+
+function drawWheel(){
+
+for(let i=0;i<segments;i++){
+
+let start=i*arc - Math.PI/2
+ctx.beginPath()
+ctx.fillStyle = colors[i]
+
+ctx.moveTo(center,center)
+ctx.arc(center,center,radius,start,start+arc)
+ctx.fill()
+
+ctx.save()
+ctx.translate(center,center)
+ctx.rotate(start+arc/2)
+
+ctx.fillStyle="white"
+ctx.font="bold 20px Arial"
+
+ctx.fillText(prizes[i],100,10)
+
+ctx.restore()
+
+}
+
+}
+
+drawWheel()
+
+
+function getWeightedPrize(){
+
+let r=Math.random()
+
+if(r<0.50) return 0   // ₦500 50%
+if(r<0.80) return 1   // ₦1000 30%
+if(r<0.92) return 2   // ₦1500 12%
+if(r<0.97) return 3   // ₦2000 5%
+if(r<0.995) return 4  // ₦2500 2.5%
+
+return 5              // ₦3000 0.5%
+
+}
+function getPrizeIndex(){
+
+let segmentAngle = (2*Math.PI)/segments
+
+let normalized = (angle % (2*Math.PI) + 2*Math.PI) % (2*Math.PI)
+
+let pointer = Math.PI * 1.5
+
+let wheelAngle = (pointer - normalized + 2*Math.PI) % (2*Math.PI)
+
+let index = Math.floor(wheelAngle / segmentAngle)
+
+return index
+
+}
+
+
+function spin(){
+
+if(spinning) return
+
+spinning = true
+
+document.getElementById("spinSound").play()
+
+let prizeIndex=getWeightedPrize()
+
+let segmentAngle = (2*Math.PI)/segments
+
+let finalAngle = segmentAngle * prizeIndex + segmentAngle/2
+
+let spins = 6
+
+let startAngle = angle
+
+let target = angle + spins*2*Math.PI - finalAngle
+
+let startTime = null
+
+let duration = 2600
+
+
+function animate(time){
+
+if(!startTime) startTime = time
+
+let progress = time - startTime
+
+let ease = 1 - Math.pow(1-progress/duration,4)
+
+angle = startAngle + (target-startAngle)*ease
+
+ctx.clearRect(0,0,400,400)
+
+ctx.save()
+
+ctx.translate(center,center)
+ctx.rotate(angle)
+ctx.translate(-center,-center)
+
+drawWheel()
+
+ctx.restore()
+
+if(progress < duration){
+
+requestAnimationFrame(animate)
+
+}else{
+
+spinning = false
+
+document.getElementById("winSound").play()
+
+showPrize(prizes[prizeIndex])
+
+}
+
+}
+
+requestAnimationFrame(animate)
+
+}
+
+
+document.getElementById("spinBtn").onclick = spin
+
+
+function showPrize(prize){
+
+document.getElementById("popupBox").innerHTML =
+"🎉 Congratulations<br>You won <b>"+prize+"</b><br><br>"+
+"<button onclick='closePopup()'>Spin Again</button>"
+
+document.getElementById("popup").style.display="flex"
+
+}
+
+
+function closePopup(){
+
+document.getElementById("popup").style.display="none"
+
+}
+
+</script>
+
+</body>
+</html>
